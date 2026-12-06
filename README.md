@@ -1,4 +1,5 @@
 # Smart QR Attendance
+Live demo: https://qr-attendance-pc7j.onrender.com (first load may take about a minute)
 
 Lecture-based attendance with QR codes. Faculty open a lecture, scan student QR codes with a phone camera, and close the lecture. Students see their percentage, recent attendance and a rule-based risk indicator. An optional logistic regression model can add a forecast.
 
