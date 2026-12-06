@@ -3,6 +3,7 @@ services:
     name: qr-attendance
     runtime: python
     plan: free
+    region: singapore
     buildCommand: pip install -r requirements.txt
     startCommand: flask --app app upgrade-db --no-backup && gunicorn --bind 0.0.0.0:$PORT --workers 2 "app:create_app()"
     healthCheckPath: /healthz
