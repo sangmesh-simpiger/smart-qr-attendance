@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Admin · Smart QR Attendance{% endblock %}
+{% block content %}
+<h1>Admin dashboard</h1>
+<div class="grid stats">
+  <div class="card stat"><span class="stat-num">{{ stats.students }}</span><span class="muted">Students</span></div>
+  <div class="card stat"><span class="stat-num">{{ stats.completed }}</span><span class="muted">Completed lectures</span></div>
+  <div class="card stat"><span class="stat-num">{{ stats.open }}</span><span class="muted">Open lectures</span></div>
+  <div class="card stat"><span class="stat-num">{{ stats.historical }}</span><span class="muted">Historical records</span></div>
+</div>
+
+<section class="card">
+  <h2>Add student</h2>
+  <form method="post" action="{{ url_for('add_student') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf() }}">
+    <label>Name<input name="name" maxlength="100" required></label>
+    <label>Roll number<input name="roll_no" maxlength="20" required></label>
+    <label>Course<input name="course" maxlength="100" required></label>
+    <label>Division<input name="division" maxlength="5" required></label>
+    <label>Year
+      <select name="year" required>
+        <option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option>
+      </select>
+    </label>
+    <label>Login password<input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+    <div class="form-actions"><button class="btn" type="submit">Add student</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Students</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Name</th><th>Class</th><th>Year</th><th>Login</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for s in students %}
+        <tr>
+          <td data-label="ID">{{ s.id }}</td>
+          <td data-label="Name">{{ s.name }}</td>
+          <td data-label="Class">{{ s.class_label }}</td>
+          <td data-label="Year">{{ s.year or '-' }}</td>
+          <td data-label="Login">{{ 'Yes' if s.user else 'Not set' }}</td>
+          <td data-label="Actions" class="actions">
+            <a class="btn btn-small btn-ghost" href="{{ url_for('student_profile', sid=s.id) }}">View</a>
+            <a class="btn btn-small btn-ghost" href="{{ url_for('edit_student', sid=s.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('delete_student', sid=s.id) }}" data-confirm="Delete {{ s.name }} and all their attendance records?">
+              <input type="hidden" name="csrf_token" value="{{ csrf() }}">
+              <button class="btn btn-small btn-danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">No students yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Recent lectures</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Subject</th><th>Class</th><th>Opened</th><th>Status</th><th>Present</th><th></th></tr></thead>
+      <tbody>
+      {% for l in sessions %}
+        <tr>
+          <td data-label="Subject">{{ l.subject }}</td>
+          <td data-label="Class">{{ l.class_label }}</td>
+          <td data-label="Opened">{{ l.opened_at|localtime }}</td>
+          <td data-label="Status"><span class="badge {{ 'badge-ok' if l.status == 'open' else 'badge-muted' }}">{{ l.status }}</span></td>
+          <td data-label="Present">{{ counts.get(l.id, 0) }}</td>
+          <td class="actions"><a class="btn btn-small btn-ghost" href="{{ url_for('lecture_page', session_id=l.id) }}">Open</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">No lectures yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Historical records <span class="badge badge-muted">not counted in percentages</span></h2>
+  <p class="muted">Entries from before lecture sessions existed. They are not linked to a lecture, so they stay out of session-based percentages.</p>
+  <details>
+    <summary>Show {{ legacy|length }} record{{ '' if legacy|length == 1 else 's' }}</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Subject</th><th>Status</th><th>Date</th><th>Time</th></tr></thead>
+        <tbody>
+        {% for r in legacy %}
+          <tr>
+            <td data-label="Student">{{ r.student_id }}</td>
+            <td data-label="Subject">{{ r.subject or '-' }}</td>
+            <td data-label="Status">{{ r.status }}</td>
+            <td data-label="Date">{{ r.date or '-' }}</td>
+            <td data-label="Time">{{ r.time or '-' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/confirm.js') }}"></script>{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Smart QR Attendance{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Sign in</h1>
+  <p class="muted">Students, faculty and admins use the same form.</p>
+  <form method="post" action="{{ url_for('login') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf() }}">
+    <label>Username
+      <input name="username" value="{{ username or '' }}" autocomplete="username" autocapitalize="none" required autofocus>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn" type="submit">Sign in</button>
+  </form>
+  {% if config.DEMO_MODE %}
+  <div class="demo-box">
+    <strong>Demo mode</strong> · all data is fictional
+    <ul>
+      <li>Admin: <code>demo.admin</code></li>
+      <li>Faculty: <code>demo.mehta</code> or <code>demo.iyer</code></li>
+      <li>Student: <code>demo001</code> to <code>demo012</code></li>
+      <li>Password: <code>{{ config.DEMO_PASSWORD }}</code></li>
+    </ul>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

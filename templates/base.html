@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="csrf-token" content="{{ csrf() }}">
+  <title>{% block title %}Smart QR Attendance{% endblock %}</title>
+  <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">Smart QR Attendance</a>
+    <nav class="topnav">
+      {% if g.user %}
+        {% if g.user.role == 'admin' %}
+          <a href="{{ url_for('admin_dashboard') }}">Admin</a>
+          <a href="{{ url_for('faculty_portal') }}">Lectures</a>
+        {% elif g.user.role == 'faculty' %}
+          <a href="{{ url_for('faculty_portal') }}">Lectures</a>
+        {% else %}
+          <a href="{{ url_for('student_profile') }}">My attendance</a>
+        {% endif %}
+      {% endif %}
+    </nav>
+    <div class="topactions">
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch theme" title="Switch theme">
+        <span class="theme-icon" aria-hidden="true"></span>
+      </button>
+      {% if g.user %}
+        <span class="user-chip">{{ g.user.display_name }} <span class="role">{{ g.user.role }}</span></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf() }}">
+          <button class="btn btn-ghost" type="submit">Sign out</button>
+        </form>
+      {% endif %}
+    </div>
+  </header>
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="msg {{ 'success' if category == 'success' else 'error' }}" role="alert">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

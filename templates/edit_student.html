@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ student.name }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Edit student</h1>
+  <p class="muted">Student ID <code>{{ student.id }}</code> is used in the QR code and cannot change.</p>
+  <form method="post" action="{{ url_for('edit_student', sid=student.id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf() }}">
+    <label>Name<input name="name" value="{{ student.name }}" maxlength="100" required></label>
+    <label>Roll number<input name="roll_no" value="{{ student.roll_no or student.id }}" maxlength="20" required></label>
+    <label>Course<input name="course" value="{{ student.course or '' }}" maxlength="100" required></label>
+    <label>Division<input name="division" value="{{ student.division or '' }}" maxlength="5" required></label>
+    <label>Year
+      <select name="year" required>
+        {% for y in ['1', '2', '3', '4'] %}
+          <option value="{{ y }}" {{ 'selected' if student.year == y else '' }}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{{ 'Reset login password' if student.user else 'Create login password' }} <span class="muted">(optional)</span>
+      <input type="password" name="password" minlength="8" autocomplete="new-password">
+    </label>
+    <div class="row">
+      <button class="btn" type="submit">Save</button>
+      <a class="btn btn-ghost" href="{{ url_for('admin_dashboard') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

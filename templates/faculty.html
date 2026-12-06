@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Lectures · Smart QR Attendance{% endblock %}
+{% block content %}
+<h1>Lectures</h1>
+
+<section class="card">
+  <h2>Open a lecture</h2>
+  {% if classes %}
+  <form method="post" action="{{ url_for('open_session') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf() }}">
+    <label>Subject
+      <input name="subject" list="subject-list" maxlength="80" required>
+      <datalist id="subject-list">{% for s in subjects %}<option value="{{ s }}">{% endfor %}</datalist>
+    </label>
+    <label>Class
+      <select name="class_key" required>
+        {% for course, division in classes %}
+          <option value="{{ course }}||{{ division }}">{{ course }} / Div {{ division }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="form-actions"><button class="btn" type="submit">Open lecture</button></div>
+  </form>
+  {% else %}
+  <p class="muted">No classes yet. Ask an admin to add students first.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Open now</h2>
+  {% for l in open_sessions %}
+    <div class="list-row">
+      <div><strong>{{ l.subject }}</strong><br><span class="muted">{{ l.class_label }} · opened {{ l.opened_at|localtime }} · {{ counts.get(l.id, 0) }} present</span></div>
+      <a class="btn" href="{{ url_for('lecture_page', session_id=l.id) }}">Scan</a>
+    </div>
+  {% else %}
+    <p class="muted">No open lectures.</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Recently closed</h2>
+  {% for l in recent %}
+    <div class="list-row">
+      <div><strong>{{ l.subject }}</strong><br><span class="muted">{{ l.class_label }} · closed {{ l.closed_at|localtime }} · {{ counts.get(l.id, 0) }} present</span></div>
+      <a class="btn btn-ghost" href="{{ url_for('lecture_page', session_id=l.id) }}">View</a>
+    </div>
+  {% else %}
+    <p class="muted">No completed lectures yet.</p>
+  {% endfor %}
+</section>
+{% endblock %}

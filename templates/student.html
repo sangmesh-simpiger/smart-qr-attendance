@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} · Attendance{% endblock %}
+{% block content %}
+<h1>{{ student.name }}</h1>
+<p class="muted">{{ student.id }} · {{ student.class_label }} · Year {{ student.year or '-' }} · Term {{ term }}</p>
+
+<div class="grid two">
+  <section class="card center">
+    <h2>My QR code</h2>
+    <div class="qr-box"><img src="data:image/png;base64,{{ qr_code }}" alt="Attendance QR code for {{ student.id }}" width="260" height="260"></div>
+    <p class="muted">Show this to your faculty to mark attendance.</p>
+  </section>
+
+  <section class="card">
+    <h2>{{ 'Attendance Insights' if not model_meta else 'Attendance Insights + ML forecast' }}</h2>
+    {% set o = data.overall %}
+    {% if o.total == 0 %}
+      <p class="big">No completed lectures</p>
+      <p class="muted">Percentages appear once lectures for your class are closed.</p>
+    {% else %}
+      <p class="big">{{ o.percent }}%</p>
+      <p>{{ o.attended }} of {{ o.total }} completed lectures attended.</p>
+      <p>Last {{ o.last_flags|length }}: <strong>{{ o.last_attended }} of {{ o.last_flags|length }}</strong> attended</p>
+      {% if o.needed == 0 %}
+        <p class="msg success">You are at or above {{ target }}%.</p>
+      {% else %}
+        <p class="msg warn">Attend the next <strong>{{ o.needed }}</strong> lecture{{ '' if o.needed == 1 else 's' }} in a row to reach {{ target }}% (assuming no further absences).</p>
+      {% endif %}
+      <p>
+        <span class="badge risk-{{ o.risk.level }}">Rule-based risk: {{ o.risk.label }}</span>
+      </p>
+      <ul class="reasons">{% for reason in o.risk.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>By subject</h2>
+  {% for s in data.subjects %}
+    <div class="subject">
+      <div class="subject-head">
+        <strong>{{ s.subject }}</strong>
+        <span class="badge risk-{{ s.risk.level }}">Rule-based risk: {{ s.risk.label }}</span>
+      </div>
+      <div class="bar" role="img" aria-label="{{ s.percent }} percent attended"><div class="bar-fill {{ 'ok' if s.percent >= target else 'low' }}" data-width="{{ s.percent|int }}"></div></div>
+      <p>{{ s.percent }}% · {{ s.attended }} of {{ s.total }} lectures
+        {% if s.needed %}· attend next <strong>{{ s.needed }}</strong> in a row to reach {{ target }}%{% else %}· at or above {{ target }}%{% endif %}</p>
+      <p class="dots" aria-label="Last {{ s.last_flags|length }} lectures">
+        {% for f in s.last_flags %}<span class="dot {{ 'on' if f else 'off' }}" title="{{ 'Present' if f else 'Absent' }}">{{ '✓' if f else '✕' }}</span>{% endfor %}
+        <span class="muted">Attended {{ s.last_attended }} of the last {{ s.last_flags|length }}</span>
+      </p>
+      <ul class="reasons">{% for reason in s.risk.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+      {% if s.subject in forecasts %}
+        <p class="forecast">
+          ML forecast: about <strong>{{ forecasts[s.subject] }}%</strong> chance of finishing the term below {{ target }}%.
+          {% if model_meta.synthetic %}<span class="badge badge-warn">Demo model · trained on synthetic data</span>{% else %}<span class="badge badge-muted">Experimental</span>{% endif %}
+        </p>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">No completed lectures</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Lecture history</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Subject</th><th>Closed</th><th>Result</th></tr></thead>
+      <tbody>
+      {% for l in data.sessions|reverse %}
+        <tr>
+          <td data-label="Subject">{{ l.subject }}</td>
+          <td data-label="Closed">{{ l.closed_at|localtime }}</td>
+          <td data-label="Result"><span class="badge {{ 'badge-ok' if l.id in data.attended_ids else 'badge-bad' }}">{{ 'Present' if l.id in data.attended_ids else 'Absent' }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="muted">No completed lectures</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if historical %}
+<section class="card">
+  <h2>Historical entries <span class="badge badge-muted">not counted in percentages</span></h2>
+  <p class="muted">Recorded before lecture sessions were introduced, so they cannot be matched to a specific lecture.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>Time</th><th>Subject</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in historical %}
+        <tr><td data-label="Date">{{ r.date or '-' }}</td><td data-label="Time">{{ r.time or '-' }}</td><td data-label="Subject">{{ r.subject or '-' }}</td><td data-label="Status">{{ r.status }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/bars.js') }}"></script>{% endblock %}

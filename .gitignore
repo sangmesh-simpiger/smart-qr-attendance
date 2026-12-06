@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+instance/
+*.db
+*.sqlite
+*.sqlite3
+*.backup-*
+models/*.joblib
+.pytest_cache/
+.DS_Store
+gunicorn.ctl
